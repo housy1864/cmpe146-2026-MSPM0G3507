@@ -1,0 +1,204 @@
+# Anime Badge Turntable Player
+
+## 1. Project Overview
+
+The goal of this project is to build a small turntable-style display for an anime badge. The platter will rotate while music plays through a small speaker.
+
+The system uses an MSPM0G3507 LaunchPad as the main controller. The LaunchPad reads the onboard buttons and controls the audio module and DC motor.
+
+### Main Features
+
+- Press **S1** to start or stop music and platter rotation.
+- Press **S2** to skip to the next song.
+- Store MP3 files on a microSD card.
+- Use a small geared DC motor to rotate the platter.
+
+## 2. Hardware Components
+
+| Component                      | Purpose                                           |
+| ------------------------------ | ------------------------------------------------- |
+| MSPM0G3507 LaunchPad           | Main controller                                   |
+| DFPlayer Mini                  | MP3 playback module                               |
+| microSD card                   | Stores music files                                |
+| 8Ω speaker                     | Audio output                                      |
+| N20 geared DC motor            | Rotates the platter                               |
+| MOSFET motor driver module     | Controls motor power                              |
+| USB breakout board             | Connects the power bank to the peripheral circuit |
+| Breadboard and jumper wires    | Electrical connections                            |
+| 5V / 3A power bank             | Supplies peripheral power                         |
+| 3D-printed platter             | Mechanical structure                              |
+* chassis missing, might use plastic bottle or cardboard for a temporary replacement.
+
+## 3. Electrical Connections
+
+### Audio Connections
+
+| DFPlayer Mini | Connection        |
+| ------------- | ----------------- |
+| VCC           | Regulated 5V      |
+| GND           | Common GND        |
+| RX            | LaunchPad UART TX |
+| TX            | LaunchPad UART RX |
+| SPK1          | Speaker wire 1    |
+| SPK2          | Speaker wire 2    |
+
+Verify the DFPlayer's UART electrical requirements before connecting its RX pin to the LaunchPad.
+
+### Motor Connections
+
+The motor is powered through a MOSFET motor-switch module.
+
+| Component        | Connection                    |
+| ---------------- | ----------------------------- |
+| Power bank       | USB breakout board            |
+| USB breakout 5V  | Motor driver power input      |
+| USB breakout GND | Motor driver GND              |
+| Motor wires      | Motor driver output terminals |
+| LaunchPad GPIO   | Motor driver control input    |
+| LaunchPad GND    | Common GND                    |
+
+The motor must not be connected directly to a LaunchPad GPIO pin. The MOSFET module handles the motor current while the LaunchPad provides the control signal.
+
+The MOSFET module's exact terminal layout and flyback protection must be verified before wiring.
+
+### Power Arrangement
+
+- The LaunchPad connects directly to the computer through USB for programming and debugging.
+- The power bank supplies the DFPlayer and motor circuit through a separate power branch.
+- The LaunchPad and peripheral circuit share a common ground.
+- The positive power rails remain separate. Do not connect the power bank's 5V output directly to the USB-powered LaunchPad's 5V rail.
+
+## 4. Firmware Development
+
+**Programming Language:** C++
+**IDE:** Code Composer Studio (CCS)
+**Microcontroller:** MSPM0G3507
+
+The firmware is divided into three simple drivers and one main application.
+
+| Driver           | Interface         | Responsibility            |
+| ---------------- | ----------------- | ------------------------- |
+| Button Driver    | GPIO Input        | Detect S1 and S2 presses  |
+| Audio Driver     | UART              | Control DFPlayer playback |
+| Motor Driver     | GPIO Output       | Turn the motor ON and OFF |
+| Main Application | Application Logic | Coordinate all drivers    |
+
+PWM is not required for the initial version because the motor only needs ON/OFF control. It can be added later if adjustable speed is needed.
+
+### Suggested Project Structure
+
+```text
+AnimeBadgePlayer/
+│
+├── src/
+│   ├── main.cpp
+│   ├── button.cpp
+│   ├── audio.cpp
+│   └── motor.cpp
+│
+├── include/
+│   ├── button.hpp
+│   ├── audio.hpp
+│   └── motor.hpp
+│
+├── README.md
+└── .gitignore
+```
+
+### Driver Responsibilities
+
+**button.cpp**
+
+- Initialize the onboard buttons.
+- Detect button presses.
+- Implement basic button debouncing.
+
+**audio.cpp**
+
+- Initialize UART communication.
+- Send commands to the DFPlayer.
+- Implement play, stop, and next-track functions.
+
+**motor.cpp**
+
+- Initialize the motor control GPIO.
+- Turn the MOSFET module ON.
+- Turn the MOSFET module OFF.
+
+**main.cpp**
+
+- Coordinate the drivers.
+- Maintain the PLAYING and STOPPED states.
+- Handle button interactions.
+
+## 5. Expected System Behavior
+
+| User Action            | Audio System    | Motor      |
+| ---------------------- | --------------- | ---------- |
+| Press S1 while stopped | Play track 1    | ON         |
+| Press S2 while playing | Play next track | Remains ON |
+| Press S1 while playing | Stop playback   | OFF        |
+
+## 6. Development and Testing Procedure
+
+### Person 1: Music Import + Hardware Assembly
+
+#### Mechanical Assembly
+
+1. Prepare the 3D-printed platter and *chassis.
+2. Select a DC geared motor that matches the existing platter's shaft opening.
+3. Mount the motor underneath the chassis.
+4. Attach the platter to the motor shaft.
+5. Check that the platter is centered and rotates without excessive wobbling.
+
+**Mechanical compatibility:** The existing platter has a 3.2 mm round shaft bore with approximately 8 mm depth. The motor shaft should be checked for diameter, shape, and exposed length before assembly.
+
+#### Audio Assembly
+
+1. Format the microSD card as FAT32.
+2. Copy the MP3 files onto the card.
+3. Insert the microSD card into the DFPlayer Mini.
+4. Connect the speaker to the DFPlayer's SPK1 and SPK2 terminals.
+5. Connect the DFPlayer to the LaunchPad using UART.
+
+The DFPlayer reads and decodes the MP3 files. The LaunchPad sends commands to control playback.
+
+### Person 2: Audio Testing
+
+1. Prepare the microSD card.
+2. Connect the DFPlayer and speaker.
+3. Connect the DFPlayer to the LaunchPad.
+4. Test UART communication and music playback.
+
+### Person 3: Motor Testing
+
+1. Connect the USB breakout board to the power bank.
+2. Connect the motor driver and motor.
+3. Connect the driver control input to the LaunchPad.
+4. Test motor ON/OFF operation.
+
+### Person 4: Application Integration
+
+1. Complete the button driver.
+2. Complete the audio driver.
+3. Complete the motor driver.
+4. Integrate all drivers in `main.cpp`.
+5. Test PLAY, STOP, and NEXT behavior.
+
+## 7. Final Testing Checklist
+
+- [ ] LaunchPad connects and runs firmware through CCS.
+- [ ] DFPlayer reads the microSD card.
+- [ ] Speaker plays the selected MP3 files.
+- [ ] S1 starts and stops playback.
+- [ ] S2 skips to the next song.
+- [ ] Motor starts and stops correctly.
+- [ ] Platter rotates without excessive wobbling.
+- [ ] Audio and motor operate simultaneously.
+- [ ] Power connections remain stable during operation.
+
+## 8. Project Scope
+
+The first prototype focuses on basic music playback, button control, and platter rotation.
+
+Advanced features such as adjustable motor speed, wireless control, rechargeable battery integration, and automatic badge detection are outside the initial project scope.
