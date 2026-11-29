@@ -159,16 +159,15 @@ AnimeBadgePlayer/
 2. Copy the MP3 files onto the card.
 3. Insert the microSD card into the DFPlayer Mini.
 4. Connect the speaker to the DFPlayer's SPK1 and SPK2 terminals.
-5. Connect the DFPlayer to the LaunchPad using UART.
-
-The DFPlayer reads and decodes the MP3 files. The LaunchPad sends commands to control playback.
 
 ### Person 2: Audio Testing
 
 1. Prepare the microSD card.
 2. Connect the DFPlayer and speaker.
-3. Connect the DFPlayer to the LaunchPad.
+3. Connect the DFPlayer to the LaunchPad using UART.
 4. Test UART communication and music playback.
+
+The DFPlayer reads and decodes the MP3 files. The LaunchPad sends commands to control playback.
 
 ### Person 3: Motor Testing
 
