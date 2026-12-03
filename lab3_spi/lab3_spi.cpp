@@ -420,7 +420,6 @@ public:
     if (!write_enable()) { // Calls the write_enable command for the NOR flash chip before writing any data
       return false;
     }
-    // TO-DO: ELIMINATE ADDITIONAL BLOCK SIZE BUFFERS AND USE SPANS DIRECTLY
     // 4. Block Write
     std::array<std::uint8_t, 4 + block_size> program{};
     program[0] = w25q_page_program; // Starts at a 24bit(3-Byte) address
